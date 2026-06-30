@@ -4,27 +4,50 @@
     {
       "id": "nutrition-dashboard",
       "type": "video",
-      "path": "videos/nutrition-dashboard.mp4",
+      "path": "videos/clean-nutrition.mp4",
       "description": "Screen recording of the Zevo app's nutrition / diet dashboard. Shows daily calorie tracking, macro breakdown (protein/carbs/fat rings), logged meals and the personalized diet plan, on the dark-navy + emerald-green Zevo UI in Turkish.",
-      "tags": ["nutrition", "calorie tracking", "diet plan", "macros", "meal log", "ui", "turkish"],
+      "tags": [
+        "nutrition",
+        "calorie tracking",
+        "diet plan",
+        "macros",
+        "meal log",
+        "ui",
+        "clean-screen-recording"
+      ],
       "narrative": "feature-demo — demonstrates the calorie & nutrition tracking dashboard, the core diet feature.",
       "feature": "nutrition"
     },
     {
       "id": "onboarding-age",
       "type": "video",
-      "path": "videos/onboarding-age.mp4",
+      "path": "videos/clean-onb-height.mp4",
       "description": "Zevo app onboarding: the user enters personal data (age, height, weight) so the app can build a personalized plan. Dark-navy emerald Turkish UI, hand tapping through input screens.",
-      "tags": ["onboarding", "personalization", "age", "weight", "height", "ui", "turkish"],
+      "tags": [
+        "onboarding",
+        "personalization",
+        "age",
+        "weight",
+        "height",
+        "ui",
+        "clean-screen-recording"
+      ],
       "narrative": "feature-demo — the initial personalization data-entry step.",
       "feature": "onboarding"
     },
     {
       "id": "onboarding-health",
       "type": "video",
-      "path": "videos/onboarding-health.mp4",
+      "path": "videos/clean-onb-health.mp4",
       "description": "Zevo app onboarding: the user answers health-related questions (activity level, health conditions) during setup so the program adapts to them. Turkish dark-navy emerald UI.",
-      "tags": ["onboarding", "health", "questionnaire", "personalization", "ui", "turkish"],
+      "tags": [
+        "onboarding",
+        "health",
+        "questionnaire",
+        "personalization",
+        "ui",
+        "clean-screen-recording"
+      ],
       "narrative": "feature-demo — health-profile step of the personalization questionnaire.",
       "feature": "onboarding"
     },
@@ -33,7 +56,15 @@
       "type": "video",
       "path": "videos/onboarding-injury.mp4",
       "description": "Zevo app onboarding: the user selects injury history / problem areas so the AI avoids risky movements. Turkish dark-navy emerald questionnaire UI, hand tapping options.",
-      "tags": ["onboarding", "injury", "safety", "questionnaire", "personalization", "ui", "turkish"],
+      "tags": [
+        "onboarding",
+        "injury",
+        "safety",
+        "questionnaire",
+        "personalization",
+        "ui",
+        "turkish"
+      ],
       "narrative": "feature-demo — injury-profile step of the personalization questionnaire.",
       "feature": "onboarding"
     },
@@ -42,16 +73,31 @@
       "type": "video",
       "path": "videos/onboarding-sport.mp4",
       "description": "Zevo app onboarding: the user picks their sport / training environment and experience level during setup. Turkish dark-navy emerald UI with selectable cards.",
-      "tags": ["onboarding", "sport", "experience", "questionnaire", "personalization", "ui", "turkish"],
+      "tags": [
+        "onboarding",
+        "sport",
+        "experience",
+        "questionnaire",
+        "personalization",
+        "ui",
+        "turkish"
+      ],
       "narrative": "feature-demo — sport & experience step of the personalization questionnaire.",
       "feature": "onboarding"
     },
     {
       "id": "home-calendar",
       "type": "video",
-      "path": "videos/home-calendar.mp4",
+      "path": "videos/clean-home.mp4",
       "description": "Zevo app home screen showing the weekly workout calendar / schedule — planned training days, rest days and the personalized program overview on dark-navy emerald Turkish UI.",
-      "tags": ["home", "calendar", "schedule", "workout plan", "ui", "turkish"],
+      "tags": [
+        "home",
+        "calendar",
+        "schedule",
+        "workout plan",
+        "ui",
+        "clean-screen-recording"
+      ],
       "narrative": "feature-demo — the home calendar / weekly plan overview.",
       "feature": "workout-plan"
     },
@@ -60,7 +106,14 @@
       "type": "video",
       "path": "videos/workout-fullbody-squat.mp4",
       "description": "Zevo app full-body workout flow focused on the squat exercise — set/rep tracking, exercise animation and 'Seti Tamamla' style controls on dark-navy emerald Turkish UI.",
-      "tags": ["workout plan", "full body", "squat", "exercise tracking", "ui", "turkish"],
+      "tags": [
+        "workout plan",
+        "full body",
+        "squat",
+        "exercise tracking",
+        "ui",
+        "turkish"
+      ],
       "narrative": "feature-demo — navigating and tracking a full-body squat workout.",
       "feature": "workout-plan"
     },
@@ -69,25 +122,48 @@
       "type": "video",
       "path": "videos/workout-shoulder-day.mp4",
       "description": "Zevo app shoulder-day workout plan — exercise list (overhead press, lateral raise, etc.), navigation between movements and timers, on dark-navy emerald Turkish UI.",
-      "tags": ["workout plan", "shoulder day", "exercise list", "navigation", "ui", "turkish"],
+      "tags": [
+        "workout plan",
+        "shoulder day",
+        "exercise list",
+        "navigation",
+        "ui",
+        "turkish"
+      ],
       "narrative": "feature-demo — navigating a shoulder-day workout plan.",
       "feature": "workout-plan"
     },
     {
       "id": "ai-form-squat-live",
       "type": "video",
-      "path": "videos/ai-form-squat-live.mp4",
+      "path": "videos/ai-form-squat-live-rep.mp4",
       "description": "Live screen recording of Zevo's AI form-check for squats: an emerald skeletal overlay tracks the body, a real-time FORM score and rep counter ('TEKRAR') update as the user moves. Dark-navy emerald Turkish UI.",
-      "tags": ["ai form check", "squat", "skeletal overlay", "rep counting", "form score", "ui", "turkish"],
+      "tags": [
+        "ai form check",
+        "squat",
+        "skeletal overlay",
+        "rep counting",
+        "form score",
+        "ui",
+        "turkish"
+      ],
       "narrative": "feature-demo — AI form-check tracking a live squat with score and reps.",
       "feature": "ai-form-check"
     },
     {
       "id": "ai-form-shoulder-live",
       "type": "video",
-      "path": "videos/ai-form-shoulder-live.mp4",
+      "path": "videos/ai-form-shoulder-live-rep.mp4",
       "description": "Live screen recording of Zevo's AI form-check for a seated shoulder press: emerald skeletal overlay, a '100' form score, rep counter ('TEKRAR') and load value. Dark-navy emerald Turkish UI.",
-      "tags": ["ai form check", "shoulder press", "skeletal overlay", "rep counting", "form score", "ui", "turkish"],
+      "tags": [
+        "ai form check",
+        "shoulder press",
+        "skeletal overlay",
+        "rep counting",
+        "form score",
+        "ui",
+        "turkish"
+      ],
       "narrative": "feature-demo — AI form-check tracking a live shoulder press with score and reps.",
       "feature": "ai-form-check"
     },
@@ -96,7 +172,13 @@
       "type": "video",
       "path": "videos/selfie-blurry.mp4",
       "description": "A quick, slightly blurry handheld selfie-style clip of a person — candid, real, unpolished. Useful as a neutral / 'before' lifestyle beat (not an app screen).",
-      "tags": ["lifestyle", "selfie", "candid", "real", "before"],
+      "tags": [
+        "lifestyle",
+        "selfie",
+        "candid",
+        "real",
+        "before"
+      ],
       "narrative": "neutral-state — candid lifestyle beat, no UI.",
       "feature": "lifestyle"
     },
@@ -105,10 +187,53 @@
       "type": "video",
       "path": "videos/logo-reveal.mp4",
       "description": "Full ZEVO logo reveal animation with final call-to-action. Neon-emerald 'ZEVO' logo with a tech/circuit pattern animates on dark navy. Tagline 'Cebindeki Antrenör' plus App Store / Google Play buttons. Vertical 9:16. Outro only.",
-      "tags": ["logo", "logo-reveal", "cta", "outro", "vertical", "neon", "turkish"],
+      "tags": [
+        "logo",
+        "logo-reveal",
+        "cta",
+        "outro",
+        "vertical",
+        "neon",
+        "turkish"
+      ],
       "narrative": "brand-magic",
       "feature": "brand",
       "duration_hint_sec": 3
+    },
+    {
+      "id": "real-training-grind",
+      "type": "video",
+      "path": "videos/real-training-grind.mp4",
+      "description": "Raw handheld POV clip of a real person grinding through deep squats in athletic wear, unpolished and gritty, authentic effort. The honest this-is-the-work beat; pairs with discipline and consistency messaging.",
+      "tags": [
+        "real",
+        "training",
+        "squat",
+        "grit",
+        "effort",
+        "discipline",
+        "ugc",
+        "lifestyle"
+      ],
+      "narrative": "lifestyle — authentic real-effort / grind beat (not an app screen)",
+      "feature": "lifestyle"
+    },
+    {
+      "id": "ai-coach",
+      "type": "video",
+      "path": "videos/clean-aicoach.mp4",
+      "description": "Clean native screen recording of the Zevo AI Coach chat screen: Antrenman, Beslenme, Motivasyon, Tarifler tiles plus a chat box to ask the AI anything. Dark navy + emerald UI. Shows the AI-assistant differentiator.",
+      "tags": [
+        "ai",
+        "coach",
+        "chat",
+        "assistant",
+        "ui",
+        "feature",
+        "clean-screen-recording"
+      ],
+      "narrative": "feature-demo — the in-app AI coach / assistant",
+      "feature": "feature-demo"
     }
   ]
 }

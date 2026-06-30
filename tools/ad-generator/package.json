@@ -6,6 +6,7 @@
   "type": "module",
   "scripts": {
     "generate": "tsx src/cli.ts",
+    "ingest": "tsx scripts/ingest-screen-recording.ts",
     "cron": "tsx src/cron-weekly.ts",
     "discover": "tsx src/pipeline/1-discover.ts",
     "analyze": "tsx src/pipeline/2-analyze.ts",

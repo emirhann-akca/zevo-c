@@ -70,13 +70,17 @@ export async function renderKineticCaptions(
         padding: 24px 56px; box-sizing: border-box;
       }
       .cap {
-        font-family: 'Inter', -apple-system, sans-serif;
+        font-family: 'Inter', 'Nirmala UI', -apple-system, sans-serif;
         font-size: ${fontSize}px;
         font-weight: 900;
         text-align: center;
         line-height: 1.05;
         letter-spacing: -2px;
-        text-shadow: 0 4px 12px rgba(0,0,0,0.6), 0 2px 4px rgba(0,0,0,0.85);
+        /* Dark outline (drawn BEHIND the fill via paint-order) keeps captions crisp on ANY
+           background — including bright snow/sky payoff shots where a soft shadow alone fails. */
+        -webkit-text-stroke: 6px rgba(10,22,40,0.92);
+        paint-order: stroke fill;
+        text-shadow: 0 4px 14px rgba(0,0,0,0.85), 0 0 6px rgba(0,0,0,0.65);
         max-width: 100%; word-wrap: break-word;
       }
       /* Instagram-style karaoke caption: full sentence visible in white, current word lights up emerald. */
@@ -133,9 +137,10 @@ export async function renderCaptionScrim(outDir: string, width = 1080, height = 
       background: linear-gradient(
         to bottom,
         rgba(10,22,40,0) 0%,
-        rgba(10,22,40,0) 58%,
-        rgba(10,22,40,0.62) 80%,
-        rgba(10,22,40,0.62) 100%
+        rgba(10,22,40,0) 54%,
+        rgba(10,22,40,0.45) 68%,
+        rgba(10,22,40,0.82) 84%,
+        rgba(10,22,40,0.93) 100%
       );
     }
   </style></head><body><div class="scrim"></div></body></html>`;

@@ -17,7 +17,7 @@ const ALL_PHASES: Phase[] = ["discover", "analyze", "concept", "assets", "render
 
 interface CliFlags {
   count: number;
-  langs: ("tr" | "en")[];
+  langs: ("tr" | "en" | "hi")[];
   countries: string[];
   maxAdsPerKeyword: number;
   analyzeLimit?: number;
@@ -27,7 +27,7 @@ interface CliFlags {
   headful: boolean;
   dryRun: boolean;
   date?: string;
-  tip: "zevo-template" | "klasik" | "motivasyon" | "kurucu" | "beslenme" | "donusum" | "pattern-interrupt";
+  tip: "zevo-template" | "klasik" | "motivasyon" | "kurucu" | "beslenme" | "donusum" | "pattern-interrupt" | "stoik";
   viralityThreshold: number;
   maxRetries: number;
   targetDuration: number;
@@ -75,7 +75,7 @@ function parseFlags(argv: string[]): CliFlags {
     else if (a === "--headful") flags.headful = true;
     else if (a === "--dry-run") flags.dryRun = true;
     else if (a === "--date") flags.date = next();
-    else if (a === "--tip") flags.tip = next() as "zevo-template" | "klasik" | "motivasyon" | "kurucu" | "beslenme" | "donusum" | "pattern-interrupt";
+    else if (a === "--tip") flags.tip = next() as "zevo-template" | "klasik" | "motivasyon" | "kurucu" | "beslenme" | "donusum" | "pattern-interrupt" | "stoik";
     else if (a === "--virality-threshold") flags.viralityThreshold = Number(next());
     else if (a === "--max-retries") flags.maxRetries = Number(next());
     else if (a === "--target-duration") flags.targetDuration = Number(next());

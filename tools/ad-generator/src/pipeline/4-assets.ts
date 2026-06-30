@@ -224,6 +224,7 @@ You are shown ${top.length} candidate clips (as still thumbnails, in order). Sco
 BRAND-SAFETY GATE (overrides everything): if a clip shows ANY of the following, set "brandSafe": false and "score": 0 —
   - a phone/tablet app UI that is NOT clearly the Zevo app (Zevo = dark navy + emerald, Turkish labels like "TEKRAR"/"FORM"/"Squat"). Any other app/tracker/maps/settings screen is fatal.
   - dominant off-brand color (saturated red/orange/lime/pink/yellow) filling >25% of the frame.
+  - a WARM / GOLDEN-HOUR / SUNSET color cast where orange/amber/yellow tones set the overall mood of the shot (even as a sky or backlight) — this clashes hard with Zevo's emerald+navy and reads off-brand; penalize heavily (brandSafe:false unless the warmth is minor and the frame is mostly cool/neutral).
   - competitor logos/marks (Nike swoosh, Adidas 3 stripes, Under Armour, Puma, Reebok, gym-chain branding).
   - amateur/dated/watermarked/low-light blurry production, or clearly-landscape footage that won't crop to 9:16.
 
@@ -237,15 +238,23 @@ Score all ${top.length} thumbnails now.`,
       imageUrls: thumbnails,
       // flash is a thinking model — reasoning eats the token budget. Give plenty of room
       // so the JSON array is actually emitted after the internal thinking pass.
-      maxOutputTokens: 4096,
+      maxOutputTokens: 8192,
     });
 
     const cleaned = out.trim().replace(/```(?:json)?/gi, "").replace(/```/g, "").trim();
     if (!cleaned) throw new Error("empty response (thinking budget likely exhausted)");
-    const start = cleaned.indexOf("[");
-    const end = cleaned.lastIndexOf("]");
-    if (start === -1 || end === -1) throw new Error(`no JSON array in response: "${cleaned.slice(0, 120)}"`);
-    const parsed = JSON.parse(cleaned.slice(start, end + 1)) as ScoredCandidate[];
+    // ROBUST PARSE: salvage every COMPLETE {idx,score,brandSafe,reason} object, even when the
+    // array is truncated mid-stream (the thinking pass sometimes cuts the JSON short). The old
+    // code did a single JSON.parse on the whole array and, on the slightest truncation, threw —
+    // falling back to a BLIND brand-safe accept by provider order. That blind fallback is exactly
+    // how off-brand (orange/red/sunset) clips kept slipping past the brand-safety gate. Parsing
+    // per-object means the gate runs on whatever actually scored.
+    const objMatches = cleaned.match(/\{[^{}]*\}/g) ?? [];
+    if (objMatches.length === 0) throw new Error(`no JSON objects in response: "${cleaned.slice(0, 120)}"`);
+    const parsed = objMatches
+      .map((o) => { try { return JSON.parse(o) as ScoredCandidate; } catch { return null; } })
+      .filter((x): x is ScoredCandidate => x != null);
+    if (parsed.length === 0) throw new Error("no parseable score objects");
     const normalized: ScoredCandidate[] = parsed
       .filter((p) => typeof p?.idx === "number" && p.idx >= 0 && p.idx < top.length)
       .map((p) => ({

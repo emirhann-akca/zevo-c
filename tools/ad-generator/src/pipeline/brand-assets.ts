@@ -60,7 +60,13 @@ const TIP_FEATURE_WHITELIST: Record<string, Set<string> | null> = {
 let _cacheKey: string | null = null;
 
 export async function loadBrandAssets(brandAssetsDir: string, tip?: string): Promise<BrandAsset[]> {
-  const cacheKey = `${brandAssetsDir}::${tip ?? "all"}`;
+  // BRAND_ASSETS_EXCLUDE (comma-separated asset ids) hides specific brand clips for a run without
+  // touching files — used e.g. for English ads to drop the Turkish-UI screens (nutrition/onboarding/
+  // workout lists) and lean on the language-neutral form-check + stock instead.
+  const excluded = new Set(
+    (process.env.BRAND_ASSETS_EXCLUDE ?? "").split(",").map((s) => s.trim()).filter(Boolean)
+  );
+  const cacheKey = `${brandAssetsDir}::${tip ?? "all"}::${[...excluded].sort().join(",")}`;
   if (_cache && _cacheKey === cacheKey) return _cache;
   const manifestPath = join(brandAssetsDir, "manifest.json");
   if (!existsSync(manifestPath)) {
@@ -76,6 +82,7 @@ export async function loadBrandAssets(brandAssetsDir: string, tip?: string): Pro
   const usable: BrandAsset[] = [];
   for (const a of json.assets) {
     if (RESERVED_OUTRO_IDS.has(a.id)) continue;
+    if (excluded.has(a.id)) continue;
     if (featureWhitelist && !featureWhitelist.has(a.feature)) continue;
     const abs = resolve(brandAssetsDir, a.path);
     try {

@@ -50,7 +50,7 @@ export type AdAnalysis = z.infer<typeof AdAnalysisSchema>;
 export const AdConceptSchema = z.object({
   id: z.string(),
   hookType: z.string(),
-  hookLine: z.object({ tr: z.string(), en: z.string() }),
+  hookLine: z.object({ tr: z.string(), en: z.string(), hi: z.string().optional() }),
   targetAudience: z.string(),
   durationSec: z.number(),
   inspiredBy: z.array(z.string()).describe("competitor adIds that inspired this concept"),
@@ -58,11 +58,11 @@ export const AdConceptSchema = z.object({
     z.object({
       seconds: z.tuple([z.number(), z.number()]),
       visual: z.string().describe("what is on screen — UGC clip, stock footage description, app UI mockup, etc."),
-      voiceover: z.object({ tr: z.string(), en: z.string() }),
-      onScreenText: z.object({ tr: z.string(), en: z.string() }).optional(),
+      voiceover: z.object({ tr: z.string(), en: z.string(), hi: z.string().optional() }),
+      onScreenText: z.object({ tr: z.string(), en: z.string(), hi: z.string().optional() }).optional(),
     })
   ),
-  cta: z.object({ tr: z.string(), en: z.string() }),
+  cta: z.object({ tr: z.string(), en: z.string(), hi: z.string().optional() }),
   musicMood: z.string(),
   rationale: z.string(),
 });
@@ -70,7 +70,7 @@ export type AdConcept = z.infer<typeof AdConceptSchema>;
 
 export const RenderedAdSchema = z.object({
   conceptId: z.string(),
-  lang: z.enum(["tr", "en"]),
+  lang: z.enum(["tr", "en", "hi"]),
   videoPath: z.string(),
   durationSec: z.number(),
   width: z.number(),
@@ -90,7 +90,7 @@ export type RenderedAd = z.infer<typeof RenderedAdSchema>;
 
 export const PublishResultSchema = z.object({
   conceptId: z.string(),
-  lang: z.enum(["tr", "en"]),
+  lang: z.enum(["tr", "en", "hi"]),
   status: z.enum(["uploaded", "dry-run", "skipped", "error"]),
   metaVideoId: z.string().optional(),
   metaCreativeId: z.string().optional(),

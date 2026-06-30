@@ -42,6 +42,11 @@ const COLOR_GRADE = `eq=contrast=${G_CON}:saturation=${G_SAT}:gamma=${G_GAM}:bri
 // keeps small UI text legible after scaling. Disable with BRAND_PUNCH=0.
 const BRAND_PUNCH = process.env.BRAND_PUNCH !== "0";
 const BRAND_GRADE = "eq=contrast=1.10:saturation=1.18:gamma=1.05:brightness=0.04,vibrance=intensity=0.10,unsharp=5:5:0.5:5:5:0.0";
+// Brand app footage on this project is filmed phone-in-hand at 4K landscape, so a plain 9:16
+// cover-crop leaves the phone small with iOS chrome (record dot, status bar, share toolbar) and
+// room/hand margins visible. A center zoom enlarges the actual app screen and crops that off-brand
+// chrome away, making the UI read full-bleed and premium. Tune/disable via BRAND_ZOOM (1 = off).
+const BRAND_ZOOM = parseFloat(process.env.BRAND_ZOOM ?? "1.3");
 
 const SHOT_FPS = 30;
 // Crossfade between adjacent shots. Shorter = tighter cuts, faster pace.
@@ -107,6 +112,15 @@ async function renderShot(opts: {
   // legibility. Cinematic Pexels shots are treated the same way (full-bleed).
   const isBrandUI = opts.sourceKind === "brand-video" || opts.sourceKind === "brand-image";
 
+  // ffmpeg 8.1.1 deadlocks then OOMs ("Cannot allocate memory", error -12) when -stream_loop -1
+  // (infinite source loop) is combined with the -loop 1 caption-image inputs + zoompan/overlay
+  // chain — the filtergraph stalls and buffers unbounded. A source already LONGER than the shot
+  // never needs looping (the trim window is covered by one play-through), so only loop when the
+  // clip is actually shorter than the shot duration.
+  const srcDur =
+    opts.sourcePath && existsSync(opts.sourcePath) ? await probeDuration(opts.sourcePath) : 0;
+  const loopFlag = srcDur > 0 && srcDur < dur + 0.1 ? "-stream_loop -1 " : "";
+
   if (opts.sourcePath && existsSync(opts.sourcePath) && opts.sourceKind === "brand-image") {
     // Brand image → full-bleed cover crop + gentle lift + subtle zoom for life (no blur border).
     const frames = Math.ceil(dur * SHOT_FPS);
@@ -117,20 +131,20 @@ async function renderShot(opts: {
     );
   } else if (opts.sourcePath && existsSync(opts.sourcePath) && opts.sourceKind === "brand-video") {
     // Brand video → full-bleed cover crop + gentle lift (no blur border).
-    inputs.push(`-stream_loop -1 -i "${opts.sourcePath}"`);
+    inputs.push(`${loopFlag}-i "${opts.sourcePath}"`);
     const brandLift = BRAND_PUNCH ? `,${brandGrade}` : "";
     // NOTE: beat-punch (zoompan) is intentionally NOT applied to brand UI footage — a zoom on the
     // app screen looks wrong, and zoompan + the multi-caption overlay chain on these 4K/rotated
     // brand sources causes an ffmpeg "Conversion failed!". Punch stays on cinematic stock only.
     filters.push(
-      `[0:v]scale=${W}:${H}:force_original_aspect_ratio=increase,crop=${W}:${H},setsar=1,trim=duration=${dur},setpts=PTS-STARTPTS${brandLift},fps=${SHOT_FPS},format=yuv420p[v0]`
+      `[0:v]scale=${W}:${H}:force_original_aspect_ratio=increase,crop=${W}:${H},setsar=1,scale=${Math.round(W * BRAND_ZOOM)}:${Math.round(H * BRAND_ZOOM)},crop=${W}:${H},trim=duration=${dur},setpts=PTS-STARTPTS${brandLift},fps=${SHOT_FPS},format=yuv420p[v0]`
     );
   } else if (opts.sourcePath && existsSync(opts.sourcePath)) {
     // Pexels stock video → conform + color grade. NO zoompan: applying zoompan to a video
     // stream with d=totalFrames effectively repeats each input frame d times, which freezes
     // the playback (the user sees a "Ken Burns photo" instead of a moving video). Stock video
     // already has its own motion — let it play naturally.
-    inputs.push(`-stream_loop -1 -i "${opts.sourcePath}"`);
+    inputs.push(`${loopFlag}-i "${opts.sourcePath}"`);
     filters.push(
       `[0:v]scale=${W}:${H}:force_original_aspect_ratio=increase,crop=${W}:${H},setsar=1,trim=duration=${dur},setpts=PTS-STARTPTS,${stockGrade}${beatPunchExpr},fps=${SHOT_FPS},format=yuv420p[v0]`
     );
@@ -171,7 +185,10 @@ async function renderShot(opts: {
       const scrimPath = await renderCaptionScrim(opts.captionWorkDir);
       const scrimIdx = inputs.length;
       inputs.push(`-loop 1 -i "${scrimPath}"`);
-      filters.push(`[${lastLabel}][${scrimIdx}:v]overlay=0:0:format=auto[v0s]`);
+      // NOTE: overlay's `format=auto` triggers an ffmpeg 8.1.1 filtergraph leak (speed collapses
+      // to ~0, memory grows until "Cannot allocate memory" -12) on this multi-overlay + grade
+      // chain. Omitting it (overlay's default format) composites identically without the leak.
+      filters.push(`[${lastLabel}][${scrimIdx}:v]overlay=0:0[v0s]`);
       lastLabel = "v0s";
 
       // Add an input per caption frame
@@ -203,7 +220,7 @@ async function renderShot(opts: {
         // (QC fails it hard), so brand-UI shots always keep the lower-third placement.
         const capYFactor = isBrandUI ? 0.84 : (CAP_Y_OVERRIDE ?? 0.80);
         overlayChain.push(
-          `[${current}][${lbl}]overlay=(W-w)/2:H*${capYFactor}-h/2:enable='between(t,${start},${isLast ? dur.toFixed(3) : end})':format=auto[${nextLabel}]`
+          `[${current}][${lbl}]overlay=(W-w)/2:H*${capYFactor}-h/2:enable='between(t,${start},${isLast ? dur.toFixed(3) : end})'[${nextLabel}]`
         );
         current = nextLabel;
         inputIdx++;
@@ -230,34 +247,100 @@ async function renderShot(opts: {
  */
 async function renderOutroShot(opts: {
   sourcePath: string;
-  durationSec: number;
   outPath: string;
   workDir: string;
-}): Promise<void> {
-  const dur = opts.durationSec;
-  // The logo-reveal.mp4 is a Veo-generated outro: it has App Store / Google Play badges AND a
-  // bottom-right "Veo" watermark baked in. Both must NOT ship (the Veo label exposes us; the
-  // store badges clutter the brand beat). So the SOFT GRADIENT FADE is now the DEFAULT — it
-  // darkens the bottom ~28% to navy, hiding badges + watermark while the ZEVO logo + Turkish
-  // tagline stay crisp up top. To disable (show source as-is) set OUTRO_FADE_MASK=0 in .env.
+  lang: "tr" | "en" | "hi";
+}): Promise<number> {
+  // The logo-reveal.mp4 is an English Veo outro: its baked tagline ("Have you ever had your coach
+  // in your pocket?") fades in around ~3.2s, plus App Store / Google Play badges + a bottom-right
+  // "Veo" watermark. To make the outro LANGUAGE-CORRECT (and shorter/punchier), we:
+  //   1) cut the source BEFORE the English line appears (OUTRO_SRC_CUT, default 3.1s) — pure Z→ZEVO
+  //      reveal, no English text;
+  //   2) clone-hold the formed-logo frame for OUTRO_HOLD (default 2.2s) so the brand beat lands;
+  //   3) overlay OUR tagline in the correct language + the bottom fade mask (hides badges/Veo mark).
+  // Tune via OUTRO_SRC_CUT / OUTRO_HOLD; disable the fade with OUTRO_FADE_MASK=0.
+  // Cut at 3.5s so the Z→ZEVO reveal FULLY completes (an earlier cut froze a half-formed logo,
+  // which read as "the outro doesn't finish"). The English baked tagline only starts fading in
+  // right around here, and OUR tagline PNG carries a dark plate that fully covers that region.
+  const srcCut = parseFloat(process.env.OUTRO_SRC_CUT ?? "3.5");
+  const hold = parseFloat(process.env.OUTRO_HOLD ?? "2.2");
+  const total = srcCut + hold;
   const useFadeMask = process.env.OUTRO_FADE_MASK !== "0";
+
+  const maskPath = join(opts.workDir, "outro-fade-mask.png");
+  const tagPath = join(opts.workDir, `outro-tagline-${opts.lang}.png`);
+  await renderOutroTagline(tagPath, opts.lang);
+  if (useFadeMask) await renderOutroFadeMask(maskPath);
+
+  // Base: scale/crop the reveal, cut before English, then clone-hold the last frame.
+  const base =
+    `[0:v]scale=${W}:${H}:force_original_aspect_ratio=increase,crop=${W}:${H},setsar=1,` +
+    `trim=duration=${srcCut},setpts=PTS-STARTPTS,tpad=stop_mode=clone:stop_duration=${hold}[base]`;
+  // Tagline fades in just as the logo finishes forming.
+  const tagFadeSt = Math.max(0, srcCut - 0.5).toFixed(2);
+  const parts: string[] = [base];
+  let last = "base";
   if (useFadeMask) {
-    const maskPath = join(opts.workDir, "outro-fade-mask.png");
-    await renderOutroFadeMask(maskPath);
-    const filter =
-      `[0:v]scale=${W}:${H}:force_original_aspect_ratio=increase,crop=${W}:${H},setsar=1[base];` +
-      `[1:v]format=rgba[mask];` +
-      `[base][mask]overlay=0:0:format=auto,` +
-      `trim=duration=${dur},setpts=PTS-STARTPTS,format=yuv420p`;
-    const cmd = `ffmpeg -y -stream_loop -1 -i "${opts.sourcePath}" -loop 1 -i "${maskPath}" -filter_complex "${filter}" -t ${dur} -r ${SHOT_FPS} -c:v libx264 -pix_fmt yuv420p -preset veryfast -crf 20 -an "${opts.outPath}"`;
-    await execp(cmd);
-    return;
+    parts.push(`[1:v]format=rgba[mask]`, `[${last}][mask]overlay=0:0[m]`);
+    last = "m";
   }
-  // Clean pass-through: scale to 9:16 and trim. The source video is shown AS-IS.
-  const filter =
-    `[0:v]scale=${W}:${H}:force_original_aspect_ratio=increase,crop=${W}:${H},setsar=1,trim=duration=${dur},setpts=PTS-STARTPTS,format=yuv420p`;
-  const cmd = `ffmpeg -y -stream_loop -1 -i "${opts.sourcePath}" -filter_complex "${filter}" -t ${dur} -r ${SHOT_FPS} -c:v libx264 -pix_fmt yuv420p -preset veryfast -crf 20 -an "${opts.outPath}"`;
+  const tagIdx = useFadeMask ? 2 : 1;
+  parts.push(
+    `[${tagIdx}:v]format=rgba,fade=t=in:st=${tagFadeSt}:d=0.5:alpha=1[tag]`,
+    `[${last}][tag]overlay=0:0[v]`,
+    // Graceful fade-out so the outro RESOLVES instead of cutting hard on a frozen frame.
+    `[v]fade=t=out:st=${Math.max(0, total - 0.6).toFixed(2)}:d=0.6,format=yuv420p[vout]`
+  );
+  const inputs = useFadeMask
+    ? `-i "${opts.sourcePath}" -loop 1 -i "${maskPath}" -loop 1 -i "${tagPath}"`
+    : `-i "${opts.sourcePath}" -loop 1 -i "${tagPath}"`;
+  const cmd = `ffmpeg -y ${inputs} -filter_complex "${parts.join(";")}" -map "[vout]" -t ${total.toFixed(3)} -r ${SHOT_FPS} -c:v libx264 -pix_fmt yuv420p -preset veryfast -crf 20 -an "${opts.outPath}"`;
   await execp(cmd);
+  return total;
+}
+
+/**
+ * Renders a 1080x1920 transparent PNG with the LANGUAGE-CORRECT Zevo tagline, positioned where
+ * the Veo source's baked-in English line sits. The outro trims the source BEFORE the English
+ * tagline fades in (~3.1s) and overlays this instead, so a TR ad shows a Turkish tagline and an
+ * EN ad shows the English one — never the wrong language. A soft dark glow behind the text both
+ * lifts legibility and masks any residual baked text.
+ */
+async function renderOutroTagline(outPath: string, lang: "tr" | "en" | "hi"): Promise<void> {
+  const tagline = lang === "tr" ? ZEVO_BRAND.oneLiner.tr : lang === "hi" ? ZEVO_BRAND.oneLiner.hi : ZEVO_BRAND.oneLiner.en;
+  const accent = ZEVO_BRAND.visual.primaryColor; // #10DC78
+  // Devanagari needs a Hindi-capable font; uppercase transform doesn't apply to Devanagari.
+  const isHi = lang === "hi";
+  const html = `<!doctype html><html><head><meta charset="utf-8"><style>
+    html, body { margin: 0; padding: 0; width: ${W}px; height: ${H}px; }
+    .wrap { position: absolute; top: 0; left: 0; width: ${W}px; height: ${H}px; }
+    /* Soft dark plate behind the tagline — fully covers the source's baked English line (which
+       starts fading in ~3.5s) while staying invisible against the dark-navy background. */
+    .plate {
+      position: absolute; left: 0; top: 56%; width: 100%; height: 26%;
+      background: radial-gradient(ellipse at center,
+        rgba(10,22,40,0.95) 0%, rgba(10,22,40,0.85) 50%, rgba(10,22,40,0) 82%);
+    }
+    .tag {
+      position: absolute; left: 0; top: 63%; width: 100%;
+      text-align: center;
+      font-family: ${isHi ? `"Nirmala UI", "Mangal", ` : ``}-apple-system, "Segoe UI", Roboto, Arial, sans-serif;
+      font-size: 64px; font-weight: 800; letter-spacing: 1px;
+      color: #FFFFFF; ${isHi ? "" : "text-transform: uppercase;"}
+      text-shadow: 0 0 28px rgba(10,22,40,0.95), 0 2px 10px rgba(0,0,0,0.8);
+    }
+    .tag b { color: ${accent}; font-weight: 800; }
+  </style></head><body><div class="wrap"><div class="plate"></div><div class="tag">${tagline.replace(/\b(antrenör|trainer)/i, "<b>$1</b>")}</div></div></body></html>`;
+  const { chromium } = await import("playwright");
+  const browser = await chromium.launch({ headless: true });
+  try {
+    const page = await browser.newPage({ viewport: { width: W, height: H } });
+    await page.setContent(html, { waitUntil: "networkidle" });
+    await page.screenshot({ path: outPath, omitBackground: true, type: "png", clip: { x: 0, y: 0, width: W, height: H } });
+    await page.close();
+  } finally {
+    await browser.close();
+  }
 }
 
 /**
@@ -614,7 +697,7 @@ export interface RenderOptions {
   conceptsFile: string;
   outputDir: string;
   assetsManifestFile?: string;
-  langs?: ("tr" | "en")[];
+  langs?: ("tr" | "en" | "hi")[];
   conceptIds?: string[];
 }
 
@@ -754,14 +837,13 @@ export async function renderAds(opts: RenderOptions): Promise<RenderedAd[]> {
       //    dark-navy background. Logo + tagline stay crisp.
       const logoOutroPath = resolve(process.cwd(), "brand-assets", "videos", "logo-reveal.mp4");
       if (existsSync(logoOutroPath)) {
-        const outroNatural = await probeDuration(logoOutroPath);
-        const outroDur = outroNatural;
         const outroShotPath = join(workDir, "outro.mp4");
-        await renderOutroShot({
+        // Language-correct, trimmed outro — returns its real duration (src-cut + hold).
+        const outroDur = await renderOutroShot({
           sourcePath: logoOutroPath,
-          durationSec: outroDur,
           outPath: outroShotPath,
           workDir,
+          lang,
         });
         shotParts.push({ path: outroShotPath, durationSec: outroDur });
       }

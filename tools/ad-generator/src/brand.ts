@@ -4,6 +4,7 @@ export const ZEVO_BRAND = {
   oneLiner: {
     en: "Your Trainer In Your Pocket",
     tr: "Cebindeki antrenörün",
+    hi: "आपका ट्रेनर, आपकी जेब में",
   },
   description: {
     en: "AI-powered sports coach that analyzes workouts, builds personalized programs, plans nutrition, checks form, and connects athletes in competitive leagues.",
@@ -24,6 +25,7 @@ export const ZEVO_BRAND = {
   cta: {
     en: "Get Started",
     tr: "Hemen Dene",
+    hi: "अभी शुरू करें",
   },
   visual: {
     primaryColor: "#10DC78", // bright emerald

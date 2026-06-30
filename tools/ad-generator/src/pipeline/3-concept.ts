@@ -13,10 +13,10 @@ import { loadMarketInsights, buildMarketInsightsPromptSection } from "./market-i
 // plus the retained narrative modes `kurucu` (founder story) and `beslenme` (nutrition hero).
 // Truly-removed legacy types (form-check, antrenman, basari) still PARSE for back-compat and
 // map to the closest current mode (`klasik`).
-export type ConceptType = "zevo-template" | "klasik" | "motivasyon" | "kurucu" | "beslenme" | "donusum" | "pattern-interrupt";
+export type ConceptType = "zevo-template" | "klasik" | "motivasyon" | "kurucu" | "beslenme" | "donusum" | "pattern-interrupt" | "stoik";
 export type ConceptTypeLegacy = ConceptType | "form-check" | "antrenman" | "basari";
 function normalizeType(t: ConceptTypeLegacy | string | undefined): ConceptType {
-  if (t === "zevo-template" || t === "klasik" || t === "motivasyon" || t === "kurucu" || t === "beslenme" || t === "donusum" || t === "pattern-interrupt") return t;
+  if (t === "zevo-template" || t === "klasik" || t === "motivasyon" || t === "kurucu" || t === "beslenme" || t === "donusum" || t === "pattern-interrupt" || t === "stoik") return t;
   // form-check, antrenman, basari, anything else → klasik (most flexible)
   return "klasik";
 }
@@ -186,6 +186,31 @@ Core mechanic (the proven 3-beat structure):
 - Use the pattern-interrupt examples from the HOOK LIBRARY (opener → bridge → pivot) as style reference, but write fresh material.
 - Set "hookType" to "pattern-interrupt".`;
 
+const STOIK_PROMPT = BASE_SYSTEM_PROMPT + `
+
+**This is a STOİK (stoic philosophy) ad — calm, premium, and disciplined. The tone is the OPPOSITE of typical hype fitness ads: no shouting, no "transform in 30 days", no dopamine. It speaks a hard truth quietly and lets it land. Think Marcus Aurelius meets a flagship product film — measured cadence, dark cinematic footage, one idea per breath.**
+
+Stoic spine (pick ONE as the concept's thesis and stay ruthlessly on it):
+- "Motivasyon biter; disiplin kalır." Motivation is a feeling; it leaves. A system doesn't.
+- "Kontrol edebildiğine odaklan." You don't control results, genetics, or yesterday — you control the next rep, today's choice. Zevo narrows the world to the one thing you control.
+- "Engel, yolun kendisidir." The hard rep, the bad form, the plateau — that IS the path, not a detour.
+- "Kendine yalan söyleme." The mirror flatters; the data doesn't. Zevo's AI measures every rep so you stop lying to yourself.
+- "Az ama her gün." Consistency over intensity. The unglamorous work, repeated.
+
+Structure (calm build → quiet payoff):
+1. **Shot 0 — the stoic hook (NO UI):** a quiet, hard truth delivered over cinematic, low-key footage (a single athlete in shadow, breath in cold air, chalk on hands, a still figure before effort). NOT triumphant, NOT busy. The line is a contradiction of the hype the viewer is used to: e.g. "Motive olmayı beklersen, hep beklersin."
+2. **Shots 1-2 — the discipline:** name the real work. Use the RAW real-effort footage ('real-training-grind') for the honest "this is the work" beat, or cinematic Pexels grit. The voiceover reframes struggle as the point, not the problem.
+3. **Shots 2-3 — the measure (Zevo as the system):** Zevo enters not as a hype machine but as the unblinking measure. The AI form-check ('ai-form-squat-live' / 'ai-form-shoulder-live') shows the skeleton + FORM score reacting to a REAL rep — "the data doesn't flatter you." This is the proof beat; UI is fully on-message.
+4. **Last story shot — the quiet reward:** discipline → freedom / mastery / calm confidence. Not fireworks; a grounded, earned stillness or a clean strong rep.
+5. **Brand close:** a short, low-friction spoken line — confident, not salesy. e.g. "Disiplini sisteme bırak. Zevo'yu indir." / "Bugün başla."
+
+**RULES (keep it stoic):**
+- Restraint over hype. If a line sounds like a generic motivational poster ("hayallerine ulaş!"), delete it. Stoicism is specific and unsentimental.
+- One idea per shot, developed across two shots rather than five scattered claims. Silence and a held shot are allowed — the calm IS the brand.
+- Still ground every concept in the market reality: open hard in the first 3s (≈71% of retention is decided there), make the AI form-check the undeniable "wow/proof" beat, end on ONE spoken low-friction CTA. Pull the contrarian/discipline angles from the HOOK LIBRARY + MARKET INSIGHTS, but execute them with stoic restraint.
+- TR 5-12 words per shot; each shot line a COMPLETE sentence, never starting/ending on a bare conjunction (ve/ama/çünkü/ile). EN culturally adapted, not literal.
+- Set "hookType" to "contrarian-claim" or "mistake-warning" (whichever fits the chosen spine).`;
+
 function getSystemPrompt(typeRaw: ConceptType | string, brandAssets: BrandAsset[] = []): string {
   const type = normalizeType(typeRaw);
   if (type === "zevo-template") {
@@ -205,6 +230,8 @@ function getSystemPrompt(typeRaw: ConceptType | string, brandAssets: BrandAsset[
       return DONUSUM_PROMPT;
     case "pattern-interrupt":
       return PATTERN_INTERRUPT_PROMPT;
+    case "stoik":
+      return STOIK_PROMPT;
     case "klasik":
     default:
       return KLASIK_PROMPT;
@@ -226,6 +253,14 @@ function buildUserPrompt(analyses: AdAnalysis[], brandAssets: BrandAsset[], coun
         ].join("\n")
       : "";
 
+  // Hindi output (for the India market) is opt-in via GEN_HINDI=1 so TR/EN runs stay unaffected.
+  const hi = process.env.GEN_HINDI === "1";
+  const hiField = hi ? `, "hi": string` : "";
+  const hiCta = hi ? `, "hi": "${ZEVO_BRAND.cta.hi}"` : "";
+  const hiNote = hi
+    ? `\n**HINDI (hi) REQUIRED — INDIA MARKET:** additionally write a "hi" field for hookLine, every shot's voiceover & onScreenText, and cta — in natural DEVANAGARI Hindi, CULTURALLY ADAPTED for a young Indian gym/fitness audience (NOT a literal translation of the EN; use the everyday Hinglish-leaning Hindi they actually speak — English loanwords like "gym, form, app, rep" are natural and encouraged). Keep each hi line tight enough to match its shot's timing.`
+    : "";
+
   return [
     `Below are ${analyses.length} competitor ad analyses from the AI fitness / sports app category. Use them as STRUCTURAL inspiration only — do not copy hooks, copy language, or specific scenes.`,
     ``,
@@ -246,7 +281,7 @@ function buildUserPrompt(analyses: AdAnalysis[], brandAssets: BrandAsset[], coun
     `{`,
     `  "id": string,  // kebab-case slug like "ai-form-fix-3am"`,
     `  "hookType": string,  // one of the hook types from the analyses`,
-    `  "hookLine": { "tr": string, "en": string },  // opening line, max 8 words each`,
+    `  "hookLine": { "tr": string, "en": string${hiField} },  // opening line, max 8 words each`,
     `  "targetAudience": string,`,
     `  "durationSec": number,  // 15-30`,
     `  "inspiredBy": string[],  // competitor adIds`,
@@ -254,15 +289,16 @@ function buildUserPrompt(analyses: AdAnalysis[], brandAssets: BrandAsset[], coun
     `    {`,
     `      "seconds": [start, end],`,
     `      "visual": string,  // 2-5 English words, stock-footage friendly (NOT detailed prose)`,
-    `      "voiceover": { "tr": string, "en": string },`,
-    `      "onScreenText": { "tr": string, "en": string }`,
+    `      "voiceover": { "tr": string, "en": string${hiField} },`,
+    `      "onScreenText": { "tr": string, "en": string${hiField} }`,
     `    }`,
     `  ],  // 4-7 shots`,
-    `  "cta": { "tr": "${ZEVO_BRAND.cta.tr}", "en": "${ZEVO_BRAND.cta.en}" },`,
+    `  "cta": { "tr": "${ZEVO_BRAND.cta.tr}", "en": "${ZEVO_BRAND.cta.en}"${hiCta} },`,
     `  "musicMood": string,`,
     `  "rationale": string`,
     `}`,
     ``,
+    hiNote,
     `Return ONLY a JSON array of ${count} concept objects. No markdown fences, no commentary.`,
   ].join("\n");
 }
@@ -354,7 +390,9 @@ export async function generateConcepts(opts: {
         system: systemPrompt,
         user: userPrompt,
         model: "heavy",
-        maxOutputTokens: 8192,
+        // Trilingual (tr+en+hi) concepts triple the JSON size, so give generous room — a tight
+        // budget truncates the array mid-object and fails the parse (esp. at higher --count).
+        maxOutputTokens: 24576,
         temperature: attempt === 0 ? 0.85 : 0.5,
       });
       const arr = extractJsonArray(text);

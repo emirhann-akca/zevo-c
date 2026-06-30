@@ -1,18 +1,23 @@
 {
   "_meta": {
-    "purpose": "Competitor gap-analysis directives auto-injected into Zevo concept generation. Distilled from a fresh Meta Ad Library scrape (fitness/running/sports + nutrition). Tells the concept model what the category currently rewards, what is saturated/fatigued, and the benchmarks to hit. Re-generate after each market scrape.",
-    "generated": "2026-06-05",
-    "sample": "99 freshly analyzed Meta ads, June 2026 — 48 fitness/running/sports + 51 nutrition/diet",
+    "purpose": "Competitor gap-analysis directives auto-injected into Zevo concept generation. Distilled from a fresh Meta Ad Library scrape (fitness/running/sports + nutrition) PLUS a June-2026 web sweep of short-form ad best-practice (TikTok/Reels app-install creative). Tells the concept model what the category currently rewards, what is saturated/fatigued, and the benchmarks to hit. Re-generate after each market scrape.",
+    "generated": "2026-06-20",
+    "sample": "99 analyzed Meta ads (June 2026, 48 fitness + 51 nutrition) + live TR/US re-scrape + 2026 short-form-ad benchmark research",
     "sources": [
       "output/market-fitness/analyses.json (48 ads: AI fitness/workout/running/form apps, Strava, Freeletics, Whoop, Future, Fitbod, NTC)",
       "output/market-nutrition/analyses.json (51 ads: MyFitnessPal, Noom, Lose It, Bevel, calorie/macro/AI-diet trackers, TR kalori/diyet apps)",
+      "2026 web research: first 3s drive ~71% of retention; brain reacts to a mobile ad in <0.5s; question hooks on a relatable pain convert; Day1-vs-DayN before/after split is the proven fitness thumb-stopper",
+      "2026 web research: color-coded real-time AI form/pose skeleton overlay is THE category 'wow factor' — 'users see exactly what to fix in the moment, makes the app indispensable'; Zevo OWNS this on-screen and must lead with it",
+      "2026 web research: in-app footage / app-preview clips lift store conversion 20-40% vs stills; Hook-Body-CTA is the backbone; CTA must be explicit and tied to the motivator",
       "Hook mix: problem 52%, curiosity 19%, demo 7%, social_proof 4%, stat_drop 3%, before_after 2%, shock 1%",
       "CTA: 91% outro placement; dominant CTAs 'Install Now' (34) and 'Learn More' (26), usually paired with a free/cheap entry offer",
       "Durations: median 32s; clusters at 11-20s, 21-30s, 31-45s, plus a large long-form/testimonial tail (45s+)"
     ]
   },
   "add": [
-    "Open with an instantly relatable PROBLEM beat even when using a fancy hook technique — 52% of the category opens problem-first because it works. The hook style can be contrarian/curiosity/pattern-interrupt, but shot 0 must make the viewer feel a specific pain they recognize in <3s.",
+    "Open with an instantly relatable PROBLEM beat even when using a fancy hook technique — 52% of the category opens problem-first because it works. The hook style can be contrarian/curiosity/pattern-interrupt, but shot 0 must make the viewer feel a specific pain they recognize in <3s. (2026: the first 3s decide ~71% of retention — earn them or lose the view.)",
+    "MAKE THE AI FORM-CHECK THE 'WOW' MOMENT. Zevo's real app footage of the live emerald skeleton overlay + on-screen FORM score + per-rep counter ('TEKRAR') is the single most scroll-stopping, category-defining visual we have — 2026 research calls real-time color-coded pose overlay THE fitness 'wow factor' that makes an app feel indispensable. Build at least one Zevo concept so this clip lands as the reveal right after the hook (problem → 'işte çözüm' → skeleton overlay snapping onto the body with the FORM score climbing). Don't bury it as a generic feature shot.",
+    "USE THE REAL IN-APP FOOTAGE as proof, not stock mockups — app-preview/in-app clips lift conversion 20-40% vs generic visuals. We now have genuine Zevo screens (form-check, nutrition dashboard, onboarding, workout). Anchor the solution + proof beats on these real screens so the viewer believes the product exists and works.",
     "Lead with Zevo's ONE demonstrable mechanism (real-time, per-rep AI form correction) instead of a generic 'AI-powered' claim. The whole category screams 'AI' — our edge is that ours is visible and specific. Show the thing, don't just name it.",
     "Add a credibility / social-proof beat (testimonial tone, a number, a before→after, or a 'binlerce kişi' style signal). Competitors lean hard on authority + transformation stories; Zevo concepts currently skip this almost entirely.",
     "Use an 'all-in-one / tek uygulama' framing against fragmentation — competitors sell 'stop juggling 5 apps'. Zevo combines antrenman + form düzeltme + beslenme + ilerleme; say it explicitly in one breath.",
@@ -32,6 +37,8 @@
     "Total duration: 20s default for klasik/motivasyon/pattern-interrupt; allow up to ~30s for donusum/kurucu storytelling.",
     "Exactly one concrete outro CTA with a low-friction offer, spoken (no card).",
     "At least one credibility signal per concept (number, before/after, or testimonial-tone line).",
-    "Diversify hooks across concepts — do NOT collapse to plain 'problem' just because it's the category default; out-execute the 52% with sharper, specific openers."
+    "Diversify hooks across concepts — do NOT collapse to plain 'problem' just because it's the category default; out-execute the 52% with sharper, specific openers.",
+    "Every concept must contain ONE undeniable 'wow' beat the viewer hasn't seen from competitors — for Zevo that is the live AI form-check skeleton overlay with the FORM score reacting in real time. If the storyboard has no jaw-drop frame, it is not done.",
+    "Land the proof on a real Zevo app screen (form-check, nutrition, or progress) — at least one in-app shot per concept so the viewer's takeaway is 'this app actually does that, I need it'."
   ]
 }

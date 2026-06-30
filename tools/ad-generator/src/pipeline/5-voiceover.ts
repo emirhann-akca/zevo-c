@@ -17,6 +17,7 @@ export interface WordTiming {
 const DEFAULT_VOICES = {
   en: "TX3LPaxmHKxFdv7VOQHJ",
   tr: "TX3LPaxmHKxFdv7VOQHJ",
+  hi: "TX3LPaxmHKxFdv7VOQHJ",
 };
 
 // Microsoft Edge TTS neural voices (free, no API key). Override via EDGE_TTS_VOICE_TR / EDGE_TTS_VOICE_EN.
@@ -25,6 +26,8 @@ const DEFAULT_VOICES = {
 const DEFAULT_EDGE_VOICES = {
   tr: "tr-TR-AhmetNeural",
   en: "en-US-AndrewNeural",
+  // hi-IN-MadhurNeural = male Hindi neural voice (confident, modern). Alt: hi-IN-SwaraNeural (female).
+  hi: "hi-IN-MadhurNeural",
 };
 
 // Default speaking-rate boost for ad-format energy. We pulled this DOWN from +25% to +8%
@@ -34,7 +37,7 @@ const DEFAULT_EDGE_VOICES = {
 // multiplier (1.08). Override per-language via EDGE_TTS_RATE_TR / EDGE_TTS_RATE_EN.
 const DEFAULT_EDGE_RATE = "+8%";
 
-export type VoLang = "tr" | "en";
+export type VoLang = "tr" | "en" | "hi";
 export type VoProvider = "edge-tts" | "elevenlabs" | "macos-say" | "skipped";
 
 function xmlEscape(s: string): string {
@@ -46,16 +49,15 @@ async function edgeTtsWithAlignment(
   lang: VoLang,
   outPath: string
 ): Promise<WordTiming[]> {
-  const voiceName =
-    (lang === "tr" ? process.env.EDGE_TTS_VOICE_TR : process.env.EDGE_TTS_VOICE_EN) ?? DEFAULT_EDGE_VOICES[lang];
-  const rate =
-    (lang === "tr" ? process.env.EDGE_TTS_RATE_TR : process.env.EDGE_TTS_RATE_EN) ?? DEFAULT_EDGE_RATE;
+  const U = lang.toUpperCase();
+  const voiceName = process.env[`EDGE_TTS_VOICE_${U}`] ?? DEFAULT_EDGE_VOICES[lang];
+  const rate = process.env[`EDGE_TTS_RATE_${U}`] ?? DEFAULT_EDGE_RATE;
   // Optional pitch shift (e.g. "-2Hz", "+3%") to vary delivery away from the default monotone.
-  const pitch = (lang === "tr" ? process.env.EDGE_TTS_PITCH_TR : process.env.EDGE_TTS_PITCH_EN) || undefined;
+  const pitch = process.env[`EDGE_TTS_PITCH_${U}`] || undefined;
   const tts = new MsEdgeTTS();
-  // Multilingual voices speak any language via the voiceLocale field. For non-tr-TR voice
-  // names we still want Turkish output, so force voiceLocale = the target lang.
-  const targetLocale = lang === "tr" ? "tr-TR" : "en-US";
+  // Multilingual voices speak any language via the voiceLocale field. For a non-native voice
+  // name we force voiceLocale = the target lang's locale.
+  const targetLocale = lang === "tr" ? "tr-TR" : lang === "hi" ? "hi-IN" : "en-US";
   const isNativeLocale = voiceName.startsWith(`${targetLocale}-`);
   await tts.setMetadata(voiceName, OUTPUT_FORMAT.AUDIO_24KHZ_96KBITRATE_MONO_MP3, {
     wordBoundaryEnabled: true,
@@ -291,6 +293,99 @@ function mapWordsToLines(words: WordTiming[], lines: string[]): ContinuousVoShot
   return result;
 }
 
+/**
+ * Edge TTS leaves a long (~1.2s) breath after every sentence-final period. On a 6-line ad script
+ * that is ~8s of dead air the viewer hears as "too many pauses". This detects each internal
+ * silence, trims it down to a short natural beat (keepSec), rewrites the audio gap-tightened, and
+ * SHIFTS every word timing by the removed amount — so the audio, the per-shot visual spans and the
+ * karaoke captions all stay perfectly in sync. Disable with VO_TIGHTEN=0; tune with VO_GAP_SEC.
+ */
+async function compressInterSentenceSilence(
+  audioPath: string,
+  words: WordTiming[]
+): Promise<{ words: WordTiming[]; totalDur: number }> {
+  const keep = parseFloat(process.env.VO_GAP_SEC ?? "0.34"); // beat to leave between sentences
+  const minSil = parseFloat(process.env.VO_MIN_SILENCE_SEC ?? "0.5"); // only compress gaps longer than this
+  const noiseDb = process.env.VO_SILENCE_DB ?? "-35";
+  const total = await probeMp3Duration(audioPath);
+  if (total <= 0) return { words, totalDur: total };
+
+  // 1) Detect silences (ffmpeg writes silencedetect logs to stderr; exit code is 0).
+  let log = "";
+  try {
+    const { stderr } = await execp(
+      `ffmpeg -i "${audioPath}" -af "silencedetect=noise=${noiseDb}dB:d=${minSil}" -f null -`
+    );
+    log = stderr ?? "";
+  } catch (err: any) {
+    log = String(err?.stderr ?? "");
+  }
+  const starts: number[] = [];
+  const ends: number[] = [];
+  for (const m of log.matchAll(/silence_start:\s*([0-9.]+)/g)) starts.push(parseFloat(m[1]));
+  for (const m of log.matchAll(/silence_end:\s*([0-9.]+)/g)) ends.push(parseFloat(m[1]));
+
+  // 2) Build the list of REMOVED intervals — keep `keep` seconds at the head of each long silence,
+  //    drop the rest. Pair starts/ends in order; an unmatched trailing start runs to EOF.
+  const removed: { from: number; to: number }[] = [];
+  const n = Math.max(starts.length, ends.length);
+  for (let i = 0; i < n; i++) {
+    const s = starts[i] ?? 0;
+    const e = ends[i] ?? total;
+    if (e - s <= keep) continue;
+    removed.push({ from: Math.min(total, s + keep), to: Math.min(total, e) });
+  }
+  if (removed.length === 0) return { words, totalDur: total };
+  removed.sort((a, b) => a.from - b.from);
+
+  // 3) Keep intervals = complement of removed over [0,total]; build atrim+concat.
+  const keepSegs: { from: number; to: number }[] = [];
+  let cursor = 0;
+  for (const r of removed) {
+    if (r.from > cursor) keepSegs.push({ from: cursor, to: r.from });
+    cursor = Math.max(cursor, r.to);
+  }
+  if (cursor < total) keepSegs.push({ from: cursor, to: total });
+  if (keepSegs.length === 0) return { words, totalDur: total };
+
+  const filters = keepSegs
+    .map((seg, i) => `[0:a]atrim=start=${seg.from.toFixed(3)}:end=${seg.to.toFixed(3)},asetpts=N/SR/TB[a${i}]`)
+    .join(";");
+  const concatIn = keepSegs.map((_, i) => `[a${i}]`).join("");
+  const concat = `${concatIn}concat=n=${keepSegs.length}:v=0:a=1[out]`;
+  const tmp = audioPath.replace(/\.mp3$/, ".tight.mp3");
+  try {
+    await execp(
+      `ffmpeg -y -i "${audioPath}" -filter_complex "${filters};${concat}" -map "[out]" -c:a libmp3lame -b:a 192k "${tmp}"`
+    );
+    await execp(`ffmpeg -y -i "${tmp}" -c copy "${audioPath}"`).catch(async () => {
+      // copy-replace fallback
+      const { rename } = await import("node:fs/promises");
+      await rename(tmp, audioPath);
+    });
+  } catch (err) {
+    console.warn("[voiceover] silence-tighten failed, using original:", (err as Error).message);
+    return { words, totalDur: total };
+  }
+
+  // 4) Remap word timings: subtract the total removed time that lies BEFORE each timestamp.
+  const removedBefore = (t: number): number => {
+    let acc = 0;
+    for (const r of removed) {
+      if (r.to <= t) acc += r.to - r.from;
+      else if (r.from < t) acc += t - r.from; // t inside a removed interval (shouldn't happen for words)
+    }
+    return acc;
+  };
+  const shifted = words.map((w) => ({
+    text: w.text,
+    startSec: Math.max(0, w.startSec - removedBefore(w.startSec)),
+    endSec: Math.max(0, w.endSec - removedBefore(w.endSec)),
+  }));
+  const removedTotal = removed.reduce((s, r) => s + (r.to - r.from), 0);
+  return { words: shifted, totalDur: Math.max(0, total - removedTotal) };
+}
+
 export interface ContinuousVoShot {
   /** word timings in GLOBAL seconds (relative to the whole continuous audio). */
   words: WordTiming[];
@@ -339,12 +434,20 @@ export async function generateVoiceoverContinuous(opts: {
 
   // PRIMARY: one continuous Edge TTS synthesis (natural prosody over the whole script).
   try {
-    const words = await edgeTtsWithAlignment(combined, opts.lang, outPath);
+    const rawWords = await edgeTtsWithAlignment(combined, opts.lang, outPath);
+    // Tighten the long inter-sentence breaths Edge TTS inserts (keeps audio + captions in sync).
+    let words = rawWords;
+    let tightenedTotal: number | undefined;
+    if (process.env.VO_TIGHTEN !== "0") {
+      const r = await compressInterSentenceSilence(outPath, rawWords);
+      words = r.words;
+      tightenedTotal = r.totalDur;
+    }
     const mapped = mapWordsToLines(words, spoken.map((x) => x.l));
     if (mapped) {
       const shots = emptyShots();
       for (let s = 0; s < spoken.length; s++) shots[spoken[s].i] = mapped[s];
-      const totalDur = await probeMp3Duration(outPath);
+      const totalDur = tightenedTotal ?? (await probeMp3Duration(outPath));
       return { path: outPath, provider: "edge-tts", shots, totalDur };
     }
     console.warn("[voiceover] continuous word→line mapping mismatch — falling back to per-line concat");
